@@ -1,0 +1,17 @@
+name: garmin-personal-mcp
+
+services:
+  server:
+    build: .
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: none
+    ulimits:
+      core: 0
+    environment:
+      - GARMIN_PERSONAL_API_KEY
+    tmpfs:
+      - /run/garmin:rw,noexec,nosuid,nodev,size=1m,uid=10001,gid=10001,mode=0700
+    stdin_open: true

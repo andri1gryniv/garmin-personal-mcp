@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!src/
+!src/garmin_personal_mcp/
+!src/garmin_personal_mcp/*.py
+**/__pycache__/

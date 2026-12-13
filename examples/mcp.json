@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "docker",
+      "args": [
+        "compose", "-f", "/absolute/path/to/garmin-personal-mcp/compose.yaml",
+        "run", "--rm", "-T", "server"
+      ]
+    }
+  }
+}

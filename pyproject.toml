@@ -1,0 +1,24 @@
+[project]
+name = "garmin-personal-mcp"
+version = "0.1.0"
+description = "Read-only Garmin Connect Personal API tools over MCP stdio"
+requires-python = ">=3.12"
+dependencies = [
+    "garmin-connect-personal-api-python==1.1.0",
+    "mcp==2.3.0",
+    "pydantic==2.14.4",
+    "requests==2.34.2",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[project.scripts]
+garmin-personal-mcp = "garmin_personal_mcp.server:main"
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"
+
+[tool.uv]
+exclude-newer = "7 days"
