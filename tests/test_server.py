@@ -48,6 +48,29 @@ def http_error(status, method="GET"):
     return HttpError(status_code=status, method=method, url=KEY, response_text=TOKEN)
 
 
+@pytest.mark.parametrize(
+    "dated_rows", [[], [{"calendarDate": DATE, "sleepTimeSeconds": 28800}]]
+)
+def test_sleep_skips_undated_placeholders(sdk, dated_rows):
+    service, _, client = sdk
+    client.get_daily_sleep_summaries.return_value = [
+        *dated_rows,
+        {"calendarDate": None, "sleepTimeSeconds": None, "deviceRemCapable": False},
+    ]
+
+    async def exercise():
+        async with Client(create_server(service)) as session:
+            result = await session.call_tool(
+                "get_sleep", {"start_date": DATE, "end_date": "2026-01-03"}
+            )
+            assert not result.is_error
+            assert [row["date"] for row in result.structured_content["days"]] == [
+                row["calendarDate"] for row in dated_rows
+            ]
+
+    asyncio.run(exercise())
+
+
 def test_zone_search_matches_id_and_prefers_local_day(sdk):
     service, _, client = sdk
     client.get_activity.return_value = {

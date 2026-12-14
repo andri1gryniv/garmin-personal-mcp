@@ -7,11 +7,7 @@ from threading import Lock
 from time import sleep
 
 import requests
-from garmin_personal_api import (
-    GarminPersonalApiClient,
-    HttpError,
-    PersonalApiAuthenticator,
-)
+from garmin_personal_api import GarminPersonalApiClient, HttpError, PersonalApiAuthenticator
 from garmin_personal_api.constants import DEFAULT_BASE_URL
 from pydantic import SecretStr
 
@@ -52,6 +48,13 @@ class GarminReader:
         def fetch_days(client: GarminPersonalApiClient) -> Days[T]:
             if metric is Sleep:
                 rows = client.get_daily_sleep_summaries(start, end)
+                if isinstance(rows, list):
+                    # Garmin can include a placeholder with a null date for an unsynced day.
+                    rows = [
+                        row
+                        for row in rows
+                        if not (isinstance(row, dict) and "calendarDate" in row and row["calendarDate"] is None)
+                    ]
             elif metric is HRV:
                 response = client.get_daily_hrv_summaries(start, end)
                 rows = response["hrvSummaries"] if response is not None else None
@@ -66,9 +69,7 @@ class GarminReader:
         """Fetch and normalize a single search page."""
 
         def fetch_page(client: GarminPersonalApiClient) -> Activities:
-            rows = client.search_activities(
-                start_date=start, end_date=end, start=offset, limit=limit
-            )
+            rows = client.search_activities(start_date=start, end_date=end, start=offset, limit=limit)
             return Activities.from_garmin(rows, offset, limit)
 
         return self._read_with_retry(fetch_page)
@@ -92,13 +93,9 @@ class GarminReader:
             ) as auth,
         ):
             auth.base_url = DEFAULT_BASE_URL
-            token = auth.obtain_token(
-                self.key.get_secret_value(), force_refresh=force_refresh
-            )
+            token = auth.obtain_token(self.key.get_secret_value(), force_refresh=force_refresh)
 
-        client = GarminPersonalApiClient(
-            token.access_token, timeout=TIMEOUT, session=sdk_session()
-        )
+        client = GarminPersonalApiClient(token.access_token, timeout=TIMEOUT, session=sdk_session())
         client.base_url = DEFAULT_BASE_URL
         return client
 
@@ -131,8 +128,6 @@ class GarminReader:
 
             delay = next(delays, None)
             if delay is None:
-                raise GarminError(
-                    "Garmin is temporarily unavailable. Try again later."
-                ) from None
+                raise GarminError("Garmin is temporarily unavailable. Try again later.") from None
             sleep(delay)
             force_refresh = False
